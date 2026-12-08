@@ -16,7 +16,7 @@ use yii\web\NotFoundHttpException;
 /**
  * Keeps every HTTP error in the same JSON envelope and hides internals.
  */
-class ErrorHandler extends BaseErrorHandler
+final class ErrorHandler extends BaseErrorHandler
 {
     private const MESSAGES = [
         'bad_request' => 'Некорректный запрос',

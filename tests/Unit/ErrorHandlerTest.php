@@ -8,18 +8,21 @@ use App\Domain\Exception\InvalidCatalogException;
 use App\Http\ErrorHandler;
 use App\Http\Exception\ApiException;
 use PHPUnit\Framework\TestCase;
-use Throwable;
+use ReflectionMethod;
 use yii\web\BadRequestHttpException;
 use yii\web\MethodNotAllowedHttpException;
 use yii\web\NotFoundHttpException;
 
 final class ErrorHandlerTest extends TestCase
 {
-    private TestableErrorHandler $handler;
+    private ErrorHandler $handler;
+
+    private ReflectionMethod $convert;
 
     protected function setUp(): void
     {
-        $this->handler = new TestableErrorHandler();
+        $this->handler = new ErrorHandler();
+        $this->convert = new ReflectionMethod(ErrorHandler::class, 'convertExceptionToArray');
     }
 
     public function testApiExceptionKeepsNonEmptyDetails(): void
@@ -37,7 +40,7 @@ final class ErrorHandlerTest extends TestCase
                     'items[0].quantity' => 'Должно быть целым числом не меньше 1',
                 ],
             ],
-        ], $this->handler->envelope($exception));
+        ], $this->convert->invoke($this->handler, $exception));
     }
 
     public function testApiExceptionOmitsEmptyDetails(): void
@@ -49,7 +52,7 @@ final class ErrorHandlerTest extends TestCase
                 'code' => 'validation_failed',
                 'message' => 'Некорректный запрос',
             ],
-        ], $this->handler->envelope($exception));
+        ], $this->convert->invoke($this->handler, $exception));
     }
 
     public function testNotFound(): void
@@ -62,7 +65,7 @@ final class ErrorHandlerTest extends TestCase
                 'code' => 'not_found',
                 'message' => 'Маршрут не найден',
             ],
-        ], $this->handler->envelope($exception));
+        ], $this->convert->invoke($this->handler, $exception));
     }
 
     public function testBadRequest(): void
@@ -75,7 +78,7 @@ final class ErrorHandlerTest extends TestCase
                 'code' => 'bad_request',
                 'message' => 'Некорректный запрос',
             ],
-        ], $this->handler->envelope($exception));
+        ], $this->convert->invoke($this->handler, $exception));
     }
 
     public function testMethodNotAllowed(): void
@@ -88,14 +91,14 @@ final class ErrorHandlerTest extends TestCase
                 'code' => 'method_not_allowed',
                 'message' => 'Метод не поддерживается',
             ],
-        ], $this->handler->envelope($exception));
+        ], $this->convert->invoke($this->handler, $exception));
     }
 
     public function testInvalidCatalogIsInternalErrorWithoutDetails(): void
     {
         $exception = new InvalidCatalogException('broken catalog');
 
-        $envelope = $this->handler->envelope($exception);
+        $envelope = $this->convert->invoke($this->handler, $exception);
 
         self::assertSame([
             'error' => [
@@ -104,16 +107,5 @@ final class ErrorHandlerTest extends TestCase
             ],
         ], $envelope);
         self::assertArrayNotHasKey('details', $envelope['error']);
-    }
-}
-
-final class TestableErrorHandler extends ErrorHandler
-{
-    /**
-     * @return array<string, mixed>
-     */
-    public function envelope(Throwable $exception): array
-    {
-        return $this->convertExceptionToArray($exception);
     }
 }
