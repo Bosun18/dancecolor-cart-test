@@ -19,8 +19,7 @@ final class RulesTest extends TestCase
         self::assertSame('ООО «ДансКолор Спорт»', $rules->legalEntityName('le-1'));
         self::assertSame('gift-shaker', $rules->giftId);
         self::assertSame('Шейкер-подарок 600 мл', $rules->giftName);
-        self::assertSame(5000, $rules->giftThreshold);
-        self::assertSame(5000, $rules->freeDeliveryThreshold);
+        self::assertSame(5000, $rules->threshold);
         self::assertSame(300, $rules->courierCost);
         self::assertSame(500, $rules->expressCost);
     }
@@ -47,24 +46,30 @@ final class RulesTest extends TestCase
     }
 
     /**
-     * @dataProvider negativeThresholds
+     * @dataProvider invalidThresholds
      */
-    public function testRejectsNegativeThreshold(string $key): void
+    public function testRejectsInvalidThreshold(mixed $threshold, bool $present): void
     {
         $data = $this->rulesData();
-        $data['thresholds'][$key] = -1;
+        if ($present) {
+            $data['threshold'] = $threshold;
+        } else {
+            unset($data['threshold']);
+        }
 
         $this->assertInvalid(fn () => Rules::fromArray($data));
     }
 
     /**
-     * @return array<string, array{string}>
+     * @return array<string, array{mixed, bool}>
      */
-    public static function negativeThresholds(): array
+    public static function invalidThresholds(): array
     {
         return [
-            'gift' => ['gift'],
-            'free delivery' => ['free_delivery'],
+            'missing' => [null, false],
+            'negative' => [-1, true],
+            'float' => [5000.0, true],
+            'string' => ['5000', true],
         ];
     }
 

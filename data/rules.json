@@ -13,10 +13,7 @@
         "id": "gift-shaker",
         "name": "Шейкер-подарок 600 мл"
     },
-    "thresholds": {
-        "gift": 5000,
-        "free_delivery": 5000
-    },
+    "threshold": 5000,
     "delivery": {
         "courier": 300,
         "express": 500

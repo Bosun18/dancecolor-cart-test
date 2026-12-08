@@ -7,7 +7,7 @@ namespace App\Domain\Rules;
 use App\Domain\Exception\InvalidCatalogException;
 
 /**
- * Store rules: legal entities in display order, gift, thresholds and delivery tariffs.
+ * Store rules: legal entities in display order, gift, a common threshold and delivery tariffs.
  */
 final class Rules
 {
@@ -18,8 +18,7 @@ final class Rules
         public readonly array $legalEntities,
         public readonly string $giftId,
         public readonly string $giftName,
-        public readonly int $giftThreshold,
-        public readonly int $freeDeliveryThreshold,
+        public readonly int $threshold,
         public readonly int $courierCost,
         public readonly int $expressCost,
     ) {
@@ -67,19 +66,9 @@ final class Rules
             throw new InvalidCatalogException('rules.gift must have a non-empty id and name');
         }
 
-        $thresholds = $data['thresholds'] ?? null;
-        if (!is_array($thresholds)) {
-            throw new InvalidCatalogException('rules.thresholds must be an object');
-        }
-
-        $giftThreshold = $thresholds['gift'] ?? null;
-        if (!is_int($giftThreshold) || $giftThreshold < 0) {
-            throw new InvalidCatalogException('rules.thresholds.gift must be an integer >= 0');
-        }
-
-        $freeDeliveryThreshold = $thresholds['free_delivery'] ?? null;
-        if (!is_int($freeDeliveryThreshold) || $freeDeliveryThreshold < 0) {
-            throw new InvalidCatalogException('rules.thresholds.free_delivery must be an integer >= 0');
+        $threshold = $data['threshold'] ?? null;
+        if (!is_int($threshold) || $threshold < 0) {
+            throw new InvalidCatalogException('rules.threshold must be an integer >= 0');
         }
 
         $delivery = $data['delivery'] ?? null;
@@ -101,8 +90,7 @@ final class Rules
             legalEntities: $legalEntities,
             giftId: $gift['id'],
             giftName: $gift['name'],
-            giftThreshold: $giftThreshold,
-            freeDeliveryThreshold: $freeDeliveryThreshold,
+            threshold: $threshold,
             courierCost: $courierCost,
             expressCost: $expressCost,
         );
