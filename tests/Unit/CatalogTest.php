@@ -149,6 +149,22 @@ final class CatalogTest extends TestCase
         ];
     }
 
+    public function testRejectsPromotionWithoutName(): void
+    {
+        $data = $this->catalogData();
+        unset($data['promotions'][0]['name']);
+
+        $this->assertInvalid(fn () => Catalog::fromArray($data, $this->rules));
+    }
+
+    public function testRejectsPromotionWithEmptyName(): void
+    {
+        $data = $this->catalogData();
+        $data['promotions'][0]['name'] = '';
+
+        $this->assertInvalid(fn () => Catalog::fromArray($data, $this->rules));
+    }
+
     public function testRejectsSecondPromotionForCategory(): void
     {
         $data = $this->catalogData();

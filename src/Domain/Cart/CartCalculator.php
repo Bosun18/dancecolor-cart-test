@@ -107,6 +107,7 @@ final class CartCalculator
                 buyerDiscount: $draft['buyerDiscount'],
                 promotion: $promotion === null ? null : new PromotionResult(
                     id: $promotion->id,
+                    name: $promotion->name,
                     categoryId: $promotion->categoryId,
                     percent: $promotion->percent,
                     discount: $draft['promotionDiscount'],

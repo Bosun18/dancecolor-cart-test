@@ -21,6 +21,7 @@ final class PromotionResolverTest extends TestCase
 
         self::assertNotNull($promotion);
         self::assertSame('promo-a', $promotion->id);
+        self::assertSame('Акция promo-a', $promotion->name);
         self::assertSame(10, $promotion->percent);
     }
 
@@ -121,7 +122,7 @@ final class PromotionResolverTest extends TestCase
         string $from = '2025-01-01',
         string $to = '2027-12-31',
     ): CategoryPromotion {
-        return new CategoryPromotion($id, $categoryId, $percent, $from, $to);
+        return new CategoryPromotion($id, 'Акция ' . $id, $categoryId, $percent, $from, $to);
     }
 
     /**

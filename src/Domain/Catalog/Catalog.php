@@ -241,6 +241,7 @@ final class Catalog
             }
 
             $id = self::requireString($row['id'] ?? null, sprintf('catalog.promotions[%d].id', $index));
+            $name = self::requireString($row['name'] ?? null, sprintf('catalog.promotions[%d].name', $index));
             $categoryId = self::requireString(
                 $row['category_id'] ?? null,
                 sprintf('catalog.promotions[%d].category_id', $index),
@@ -279,7 +280,7 @@ final class Catalog
 
             $promotionIds[$id] = true;
             $categoriesWithPromotion[$categoryId] = true;
-            $promotions[] = new CategoryPromotion($id, $categoryId, $percent, $validFrom, $validTo);
+            $promotions[] = new CategoryPromotion($id, $name, $categoryId, $percent, $validFrom, $validTo);
         }
 
         return $promotions;

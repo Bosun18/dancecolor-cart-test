@@ -33,6 +33,8 @@ final class CartCalculatorTest extends TestCase
         self::assertSame([100, 65, 49], $this->buyerDiscounts($result));
         self::assertSame([189, 184, 0], $this->promotionDiscounts($result));
         self::assertSame([85, 52, 47], $this->promoCodeDiscounts($result));
+        self::assertNotNull($result->lines[0]->promotion);
+        self::assertSame('Протеин −10%', $result->lines[0]->promotion->name);
 
         self::assertSame(4260, $result->subtotal);
         self::assertSame(771, $result->discountTotal);

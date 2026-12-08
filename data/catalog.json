@@ -57,6 +57,7 @@
     "promotions": [
         {
             "id": "promo-protein",
+            "name": "Протеин −10%",
             "category_id": "cat-protein",
             "percent": 10,
             "valid_from": "2025-01-01",
@@ -64,6 +65,7 @@
         },
         {
             "id": "promo-bcaa",
+            "name": "BCAA −15%",
             "category_id": "cat-bcaa",
             "percent": 15,
             "valid_from": "2025-01-01",
