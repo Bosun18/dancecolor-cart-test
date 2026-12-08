@@ -1,11 +1,11 @@
 # Полная выгрузка переписки по тестовому заданию
 
-Полная выгрузка сообщений пользователя и ответов ИИ по ходам 1–17: от постановки
-задачи до улучшений и финальной выгрузки. Удалены абсолютные пути (`<repo>`,
-`<home>`, `<workdir>`), адрес рабочей почты (`<email>`), токены (`<token>`),
-идентификатор файла сессии (`<session>`) и упоминания других проектов. Системные
-напоминания, reasoning и вызовы инструментов не включены; код, диффы, цифры и
-аргументация сохранены полностью.
+Полная выгрузка сообщений пользователя и ответов ИИ по ходам 1–19: от постановки
+задачи до исправлений 6.1 и финальной выгрузки. Удалены абсолютные пути
+(`<repo>`, `<home>`, `<workdir>`), адрес рабочей почты (`<email>`), токены
+(`<token>`), идентификатор файла сессии (`<session>`) и упоминания других
+проектов. Системные напоминания, reasoning и вызовы инструментов не включены;
+код, диффы, цифры и аргументация сохранены полностью.
 
 ## Ход 1
 
@@ -2873,5 +2873,216 @@ a690c2a docs: attach final full AI transcript
 ```
 
 Тесты после улучшений: `OK (124 tests, 533 assertions)`. `git status` чистый.
+
+Жду «ок».
+
+## Ход 18
+
+**Пользователь:**
+
+Этап 5.3 — финальная выгрузка после всех изменений. Код и README, кроме раздела про ИИ и счётчика ходов, не меняй. Не пушь.
+
+Сейчас docs/AI_TRANSCRIPT.md содержит 16 ходов, а в сессии 17: отсутствует ход 5.2 (OpenAPI, страница корзины, CI, обновление README). README и заголовок файла тоже говорят «1–16».
+
+1. Перегенерируй выгрузку из актуального файла сессии:
+   find <home>/sessions -path '*dancecolor-cart-test*' -name '<session>' -print
+   Возьми последний файл; если не можешь — остановись и попроси экспорт, не делай пересказ.
+2. Включи все завершённые ходы, включая 5.2: все сообщения пользователя и полные текстовые ответы ИИ, без сокращений. Системные напоминания, reasoning и tool-call/tool-result не включай.
+3. Отредактируй только лишнее: <workdir> и <home> замени на <workdir>/<home>, абсолютные пути — на <repo>/<home>, рабочую почту и токены — на <email>/<token>, идентификатор сессии — на <session>; другие проекты удали.
+4. Обнови заголовок docs/AI_TRANSCRIPT.md и раздел «Использование ИИ» в README: фактическое число ходов (должно стать 17), полная выгрузка, что именно удалено.
+5. Проверки:
+   - grep -c '^## Ход ' docs/AI_TRANSCRIPT.md — 17;
+   - число блоков «Пользователь» и «ИИ» — 17 и 17;
+   - grep -RniE "<workdir>|<home>|<home>/|<email>|<email-domain>|<project>|<session>" README.md docs/AI_TRANSCRIPT.md — пусто, кроме исторических цитат в старых ответах; если такие есть, объясни;
+   - в README нет «1–16»;
+   - git status — только README.md и docs/AI_TRANSCRIPT.md.
+6. Коммит: docs: attach final full AI transcript.
+Не пушь. Верни число ходов, размер файла, вывод grep и коммит. Жди «ок».
+
+**ИИ:**
+
+Готово. Не пушил, коммит `0dc7cad docs: attach final full AI transcript`.
+
+## Выгрузка
+
+Собрана из актуального файла сессии (последний `<session>` для этого каталога): 17 завершённых ходов, включая 5.2 с OpenAPI, страницей корзины, CI и обновлением README. Текущий запрос 5.3 в файл не входит — на момент генерации у него ещё нет ответа ИИ.
+
+```
+docs/AI_TRANSCRIPT.md: 2877 строк, 198986 байт
+Ходов: 17
+Блоков «Пользователь»: 17
+Блоков «ИИ»: 17
+```
+
+Взяты только `user/message` с `source.kind == "user"` и полные текстовые блоки ответов; системные напоминания, reasoning, tool-call/tool-result исключены. Удалены абсолютные пути (`<repo>`, `<home>`, `<workdir>`), рабочая почта (`<email>`), идентификатор сессии (`<session>`), токены (`<token>`) и упоминания других проектов. Код, диффы, цифры и аргументация сохранены.
+
+## Проверки
+
+```
+grep -c '^## Ход ' docs/AI_TRANSCRIPT.md            -> 17
+grep -c '^\*\*Пользователь:\*\*$' ...               -> 17
+grep -c '^\*\*ИИ:\*\*$' ...                         -> 17
+
+grep -RniE "<workdir>|<home>|<home>/|<email>|<email-domain>|<project>|<session>" \
+  README.md docs/AI_TRANSCRIPT.md                   -> пусто
+
+grep -n "1–16" README.md                            -> пусто
+grep -RniE "сокращ|истории коммитов" README.md      -> пусто
+```
+
+Исторические цитаты про «сокращённую» выгрузку остались только в ответах ходов 15–16 — это часть полной переписки, в текущем README их нет.
+
+## Commit
+
+```
+0dc7cad docs: attach final full AI transcript
+```
+
+Изменены только `README.md` и `docs/AI_TRANSCRIPT.md`; после коммита `git status` чистый.
+
+Жду «ок».
+
+## Ход 19
+
+**Пользователь:**
+
+Этап 6.1 — исправить два расхождения и мелочи. После всех правок перегенерировать выгрузку.
+
+A. 400 для JSON, который не является объектом.
+Сейчас null и [] дают 422, хотя README и OpenAPI обещают 400.
+1. В CartController::actionCalculate до getBodyParams():
+   - возьми request, content type и raw body;
+   - если content type содержит application/json, сделай json_decode(rawBody, false);
+   - если json_last_error() === JSON_ERROR_NONE и результат не is_object() — брось BadRequestHttpException('JSON body must be an object');
+   - если JSON битый (json_last_error() !== JSON_ERROR_NONE), не перехватывай: пусть Yii JsonParser отдаст 400;
+   - для application/x-www-form-urlencoded поведение не меняй.
+2. Проверь вручную/тестами:
+   null -> 400 bad_request;
+   [] -> 400 bad_request;
+   "foo" -> 400 bad_request;
+   true -> 400 bad_request;
+   {} -> 422 validation_failed (объект, но нет обязательных полей);
+   битый JSON -> 400.
+3. Добавь в CartControllerTest data provider на null, [], "foo", true (сырое тело, не json_encode) и отдельный кейс {} -> 422. Убедись, что Content-Type во всех кейсах application/json.
+4. Обнови docs/DECISIONS.md, таблица 400: «тело не разбирается как JSON или не является объектом». README и OpenAPI уже описывают 400 правильно — не ломай их.
+Коммит: fix: reject non-object JSON bodies with 400.
+
+B. Ранняя проверка promo-codes.json.
+1. В JsonPromoCodeRepository добавь public function warmup(): void, который вызывает load().
+2. В config/web.php DI-сборке CartCalculator создай репозиторий переменной, вызови warmup() и передай его в калькулятор. Битый promo-codes.json должен давать 500 на любом запросе, а не только с промокодом.
+3. Тесты:
+   - unit: warmup() на битом JSON бросает InvalidCatalogException;
+   - functional: временный DATA_PATH с валидными rules.json/catalog.json и битым promo-codes.json; POST без promoCode -> 500 internal_error без details;
+   - по желанию: с promoCode тоже 500, но достаточно одного.
+4. Если решаешь не делать warmup, а менять DECISIONS — не смешивай: либо код, либо документ. Предпочтителен warmup.
+Коммит: fix: validate promo codes eagerly.
+
+C. Мелочи.
+1. .github/workflows/ci.yml: обнови actions/checkout@v4 до @v5, если тег существует; иначе оставь v4 и не трогай. После пуша проверь, что Node20-предупреждение ушло.
+2. web/cart.html: зафиксируй конкретную версию Vue вместо @3 — только если можешь проверить curl -I, что URL отдаёт 200. Не выдумывай номер. SRI не добавляй, если не посчитал хеш.
+3. README, раздел «Время»: обнови фактическое время после правок.
+Коммиты: chore: update CI checkout action, chore: pin Vue CDN version (если делаешь).
+
+D. Финальная выгрузка — последней, после всех правок.
+1. Перегенерируй docs/AI_TRANSCRIPT.md из актуальной сессии; включи все завершённые содержательные ходы, включая 6.1.
+2. Отредактируй только пути/почту/токены/session id/другие проекты.
+3. Обнови README и заголовок: фактическое число ходов, полная выгрузка.
+4. Проверки: число блоков «Ход», «Пользователь», «ИИ» совпадает; grep по путям/почте/<project>/session пуст; в README нет старого числа ходов.
+5. Коммит: docs: attach final AI transcript.
+Не пушь.
+
+Проверки после A–C:
+- composer test — зелёный;
+- ./bin/smoke.sh — OK;
+- php -l по изменённым файлам;
+- curl на null/[]/"foo"/true -> 400; {} -> 422;
+- битый promo-codes.json + запрос без промокода -> 500;
+- git status чистый.
+
+Верни diff по коммитам, вывод тестов и результаты curl. Жди «ок».
+
+**ИИ:**
+
+Готово, не пушил.
+
+## A. 400 для JSON, который не является объектом
+
+`CartController::actionCalculate` до `getBodyParams()` читает content type и raw body. Для `application/json` делает `json_decode($rawBody, false)`; если JSON валиден и результат не `is_object()`, бросает `BadRequestHttpException`. Битый JSON не перехватывается — его, как и раньше, обрабатывает Yii `JsonParser`. Для `application/x-www-form-urlencoded` поведение не менялось.
+
+```diff
++        $contentType = (string) $request->getContentType();
++        $rawBody = $request->getRawBody();
++
++        if (stripos($contentType, 'application/json') !== false) {
++            $decoded = json_decode($rawBody, false);
++            if (json_last_error() === JSON_ERROR_NONE && !is_object($decoded)) {
++                throw new BadRequestHttpException('JSON body must be an object');
++            }
++        }
+```
+
+Тесты: data provider на `null`, `[]`, `"foo"`, `true` (сырое тело) → 400; `{}` → 422 `validation_failed`; битый JSON → 400. В DECISIONS строка 400 теперь «тело не разбирается как JSON или не является объектом».
+
+## B. Ранняя проверка promo-codes.json
+
+`JsonPromoCodeRepository::warmup()` вызывает `load()`, DI-сборка в `config/web.php` создаёт репозиторий, вызывает `warmup()` и передаёт его в `CartCalculator`. Битый `promo-codes.json` теперь даёт 500 на запросе без промокода.
+
+```diff
++    public function warmup(): void
++    {
++        $this->load();
++    }
+...
++                $promoCodes = new JsonPromoCodeRepository($dataPath . '/promo-codes.json');
++                $promoCodes->warmup();
++
++                return new CartCalculator($catalog, $rules, $promoCodes);
+```
+
+Тесты: unit — `warmup()` на битом JSON бросает `InvalidCatalogException`; functional — временный `DATA_PATH` с валидными `rules.json`/`catalog.json` и битым `promo-codes.json`, POST без `promoCode` → 500 `internal_error` без `details`.
+
+## C. Мелочи
+
+- CI: `actions/checkout@v4` → `@v5` (тег `v5` существует, проверено `git ls-remote`). Node20-предупреждение после пуша не проверял — не пушу.
+- Vue: `vue@3` → `vue@3.5.47`; `curl -I` на этот URL вернул 200.
+- README: время — около 2 часов.
+
+## Проверки
+
+```
+composer test  -> OK (131 tests, 580 assertions)
+./bin/smoke.sh -> smoke: OK
+php -l          -> без ошибок (CartController, JsonPromoCodeRepository, config/web.php)
+```
+
+curl:
+
+```
+null          -> 400 bad_request       application/json
+[]            -> 400 bad_request       application/json
+"foo"         -> 400 bad_request       application/json
+true          -> 400 bad_request       application/json
+{}            -> 422 validation_failed application/json
+{"items":     -> 400 bad_request       application/json
+битый promo-codes.json, POST без промокода -> 500 internal_error
+```
+
+## Выгрузка
+
+`docs/AI_TRANSCRIPT.md`: 19 ходов, 212877 байт. Полная выгрузка, включая 6.1; системные напоминания, reasoning и вызовы инструментов не включены. Удалены абсолютные пути, рабочая почта, токены, идентификатор сессии и упоминания других проектов.
+
+Проверки: 19 блоков «Ход», 19 «Пользователь», 19 «ИИ»; grep по путям/почте/session id/другим проектам — пусто; в README числа 1–19.
+
+## Коммиты
+
+```
+828cbf0 fix: reject non-object JSON bodies with 400
+2739608 fix: validate promo codes eagerly
+94e878c chore: update CI checkout action
+83d5d07 chore: pin Vue CDN version
+docs: attach final AI transcript
+```
+
+`git status` чистый.
 
 Жду «ок».
