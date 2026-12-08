@@ -1,0 +1,415 @@
+openapi: 3.0.3
+info:
+  title: Dancecolor cart calculation API
+  version: 1.0.0
+  description: |
+    Расчёт корзины интернет-магазина: скидки, акции категорий, промокод, подарок,
+    доставка и деление оплаты между двумя юрлицами.
+
+    Все суммы — целые рубли. Ошибки приходят в едином конверте
+    `{"error": {"code", "message", "details"}}`.
+servers:
+  - url: http://127.0.0.1:8080
+    description: Локальный сервер разработки
+tags:
+  - name: cart
+    description: Расчёт корзины
+paths:
+  /api/cart/calculate:
+    post:
+      tags: [cart]
+      summary: Рассчитать корзину
+      operationId: calculateCart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartRequest'
+            example:
+              customer:
+                registered: true
+              promoCode: " sport5 "
+              delivery:
+                method: courier
+              items:
+                - productId: p-whey-900
+                  quantity: 2
+                - productId: p-bcaa-300
+                  quantity: 1
+                - productId: p-shaker-600
+                  quantity: 2
+      responses:
+        '200':
+          description: Расчёт корзины
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+              example:
+                currency: RUB
+                calculatedAt: "2026-12-08T15:40:00+03:00"
+                items:
+                  - productId: p-whey-900
+                    name: Whey Protein 900 г
+                    quantity: 2
+                    unitPrice: 1990
+                    baseAmount: 3980
+                    buyerDiscount: 199
+                    promotion:
+                      id: promo-protein
+                      name: Протеин −10%
+                      categoryId: cat-protein
+                      percent: 10
+                      discount: 378
+                    promoCodeDiscount: 170
+                    amount: 3233
+                    legalEntityId: le-1
+                  - productId: p-bcaa-300
+                    name: BCAA 300 г
+                    quantity: 1
+                    unitPrice: 1290
+                    baseAmount: 1290
+                    buyerDiscount: 65
+                    promotion:
+                      id: promo-bcaa
+                      name: BCAA −15%
+                      categoryId: cat-bcaa
+                      percent: 15
+                      discount: 184
+                    promoCodeDiscount: 52
+                    amount: 989
+                    legalEntityId: le-1
+                  - productId: p-shaker-600
+                    name: Шейкер 600 мл
+                    quantity: 2
+                    unitPrice: 490
+                    baseAmount: 980
+                    buyerDiscount: 49
+                    promotion: null
+                    promoCodeDiscount: 47
+                    amount: 884
+                    legalEntityId: le-2
+                subtotal: 6250
+                discountTotal: 1144
+                goodsTotal: 5106
+                promoCode:
+                  code: SPORT5
+                  percent: 5
+                  discount: 269
+                gift:
+                  id: gift-shaker
+                  name: Шейкер-подарок 600 мл
+                  quantity: 1
+                delivery:
+                  method: courier
+                  price: 0
+                  free: true
+                total: 5106
+                payments:
+                  - legalEntityId: le-1
+                    legalEntityName: ООО «ДансКолор Спорт»
+                    amount: 4222
+                  - legalEntityId: le-2
+                    legalEntityName: ИП Смирнов А. В.
+                    amount: 884
+        '400':
+          description: Тело запроса не разбирается как JSON или не является объектом
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: bad_request
+                  message: Некорректный запрос
+        '404':
+          description: Неизвестный маршрут
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: not_found
+                  message: Маршрут не найден
+        '405':
+          description: Метод не POST
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: method_not_allowed
+                  message: Метод не поддерживается
+        '422':
+          description: Ошибка валидации, неизвестный товар или промокод
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                validation_failed:
+                  summary: Некорректное поле запроса
+                  value:
+                    error:
+                      code: validation_failed
+                      message: Некорректный запрос
+                      details:
+                        items[0].quantity: Должно быть целым числом не меньше 1
+                unknown_product:
+                  summary: Товара нет в каталоге
+                  value:
+                    error:
+                      code: unknown_product
+                      message: Товар не найден в каталоге
+                      details:
+                        productIds: [p-missing]
+                promo_code_invalid:
+                  summary: Промокод не найден
+                  value:
+                    error:
+                      code: promo_code_invalid
+                      message: Промокод не найден
+                      details:
+                        reason: not_found
+        '500':
+          description: Невалидная конфигурация или внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: internal_error
+                  message: Внутренняя ошибка сервера
+components:
+  schemas:
+    CartRequest:
+      type: object
+      required: [items, delivery]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CartItem'
+        customer:
+          $ref: '#/components/schemas/Customer'
+        promoCode:
+          type: string
+          nullable: true
+          description: Регистр и пробелы не важны; пустая строка означает «без промокода»
+        delivery:
+          $ref: '#/components/schemas/Delivery'
+    CartItem:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId:
+          type: string
+          example: p-whey-900
+        quantity:
+          type: integer
+          minimum: 1
+          example: 1
+    Customer:
+      type: object
+      properties:
+        registered:
+          type: boolean
+          example: true
+    Delivery:
+      type: object
+      required: [method]
+      properties:
+        method:
+          type: string
+          enum: [pickup, courier, express]
+          example: courier
+    CartResponse:
+      type: object
+      required:
+        - currency
+        - calculatedAt
+        - items
+        - subtotal
+        - discountTotal
+        - goodsTotal
+        - promoCode
+        - gift
+        - delivery
+        - total
+        - payments
+      properties:
+        currency:
+          type: string
+          enum: [RUB]
+        calculatedAt:
+          type: string
+          format: date-time
+          example: "2026-12-08T15:40:00+03:00"
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Line'
+        subtotal:
+          type: integer
+          minimum: 0
+        discountTotal:
+          type: integer
+          minimum: 0
+        goodsTotal:
+          type: integer
+          minimum: 0
+        promoCode:
+          allOf:
+            - $ref: '#/components/schemas/PromoCodeResult'
+          nullable: true
+        gift:
+          allOf:
+            - $ref: '#/components/schemas/Gift'
+          nullable: true
+        delivery:
+          $ref: '#/components/schemas/DeliveryResult'
+        total:
+          type: integer
+          minimum: 0
+        payments:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/Payment'
+    Line:
+      type: object
+      required:
+        - productId
+        - name
+        - quantity
+        - unitPrice
+        - baseAmount
+        - buyerDiscount
+        - promotion
+        - promoCodeDiscount
+        - amount
+        - legalEntityId
+      properties:
+        productId:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        unitPrice:
+          type: integer
+          minimum: 1
+        baseAmount:
+          type: integer
+          minimum: 0
+        buyerDiscount:
+          type: integer
+          minimum: 0
+        promotion:
+          allOf:
+            - $ref: '#/components/schemas/Promotion'
+          nullable: true
+        promoCodeDiscount:
+          type: integer
+          minimum: 0
+        amount:
+          type: integer
+          minimum: 0
+        legalEntityId:
+          type: string
+    Promotion:
+      type: object
+      required: [id, name, categoryId, percent, discount]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          example: Протеин −10%
+        categoryId:
+          type: string
+        percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        discount:
+          type: integer
+          minimum: 0
+    PromoCodeResult:
+      type: object
+      required: [code, percent, discount]
+      properties:
+        code:
+          type: string
+          example: SPORT5
+        percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        discount:
+          type: integer
+          minimum: 0
+    Gift:
+      type: object
+      required: [id, name, quantity]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: integer
+          enum: [1]
+    DeliveryResult:
+      type: object
+      required: [method, price, free]
+      properties:
+        method:
+          type: string
+          enum: [pickup, courier, express]
+        price:
+          type: integer
+          minimum: 0
+        free:
+          type: boolean
+    Payment:
+      type: object
+      required: [legalEntityId, legalEntityName, amount]
+      properties:
+        legalEntityId:
+          type: string
+        legalEntityName:
+          type: string
+        amount:
+          type: integer
+          minimum: 0
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - bad_request
+                - validation_failed
+                - unknown_product
+                - promo_code_invalid
+                - not_found
+                - method_not_allowed
+                - internal_error
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
