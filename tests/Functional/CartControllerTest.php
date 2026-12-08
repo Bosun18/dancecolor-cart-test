@@ -170,6 +170,47 @@ final class CartControllerTest extends TestCase
         self::assertSame('bad_request', $data['error']['code']);
     }
 
+    /**
+     * @dataProvider nonObjectJsonBodies
+     */
+    public function testNonObjectJsonIsRejected(string $rawBody): void
+    {
+        $response = $this->rawRequest('POST', '/api/cart/calculate', $rawBody);
+
+        self::assertSame(400, $response['status']);
+        $this->assertJsonContentType($response['headers']);
+
+        $data = $this->decode($response['body']);
+
+        self::assertSame('bad_request', $data['error']['code']);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function nonObjectJsonBodies(): array
+    {
+        return [
+            'null' => ['null'],
+            'array' => ['[]'],
+            'string' => ['"foo"'],
+            'boolean' => ['true'],
+        ];
+    }
+
+    public function testEmptyObjectFailsValidation(): void
+    {
+        $response = $this->rawRequest('POST', '/api/cart/calculate', '{}');
+
+        self::assertSame(422, $response['status']);
+        $this->assertJsonContentType($response['headers']);
+
+        $data = $this->decode($response['body']);
+
+        self::assertSame('validation_failed', $data['error']['code']);
+        self::assertNotSame([], $data['error']['details']);
+    }
+
     public function testUnknownProductResponse(): void
     {
         $response = $this->request('POST', '/api/cart/calculate', [

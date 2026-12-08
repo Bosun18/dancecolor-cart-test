@@ -46,7 +46,18 @@ final class CartController extends Controller
 
     public function actionCalculate(): array
     {
-        $body = Yii::$app->getRequest()->getBodyParams();
+        $request = Yii::$app->getRequest();
+        $contentType = (string) $request->getContentType();
+        $rawBody = $request->getRawBody();
+
+        if (stripos($contentType, 'application/json') !== false) {
+            $decoded = json_decode($rawBody, false);
+            if (json_last_error() === JSON_ERROR_NONE && !is_object($decoded)) {
+                throw new BadRequestHttpException('JSON body must be an object');
+            }
+        }
+
+        $body = $request->getBodyParams();
         if (!is_array($body)) {
             throw new BadRequestHttpException('JSON body must be an object');
         }
