@@ -82,6 +82,31 @@ final class CartCalculatorTest extends TestCase
         self::assertSame(931, $result->lines[0]->amount);
     }
 
+    public function testMergedDuplicateLinesMatchSingleLine(): void
+    {
+        $duplicates = $this->calculator()->calculate(
+            [new CartLine('p-shaker-600', 1), new CartLine('p-shaker-600', 1)],
+            new Customer(true),
+            null,
+            DeliveryMethod::Pickup,
+            $this->now(),
+        );
+        $single = $this->calculator()->calculate(
+            [new CartLine('p-shaker-600', 2)],
+            new Customer(true),
+            null,
+            DeliveryMethod::Pickup,
+            $this->now(),
+        );
+
+        self::assertSame($single->goodsTotal, $duplicates->goodsTotal);
+        self::assertSame($single->total, $duplicates->total);
+        self::assertSame($single->lines[0]->quantity, $duplicates->lines[0]->quantity);
+        self::assertSame($single->lines[0]->baseAmount, $duplicates->lines[0]->baseAmount);
+        self::assertSame($single->lines[0]->buyerDiscount, $duplicates->lines[0]->buyerDiscount);
+        self::assertSame($single->lines[0]->amount, $duplicates->lines[0]->amount);
+    }
+
     public function testWithoutPromoCode(): void
     {
         $result = $this->calculateMainCart(null);
@@ -185,6 +210,7 @@ final class CartCalculatorTest extends TestCase
             self::fail('Expected PromoCodeException');
         } catch (PromoCodeException $exception) {
             self::assertSame(PromoCodeException::REASON_MIN_AMOUNT, $exception->reason);
+            self::assertSame('min_amount', $exception->details['reason']);
             self::assertSame(5000, $exception->details['min_total']);
             self::assertSame(3673, $exception->details['goods_total']);
         }
@@ -211,6 +237,60 @@ final class CartCalculatorTest extends TestCase
         }
     }
 
+    public function testPromoCodeAppliesAtExactMinTotal(): void
+    {
+        $repository = new InMemoryPromoCodeRepository([
+            new PromoCode('EXACT', 5, '2025-01-01', '2027-12-31', 3673),
+        ]);
+
+        $result = $this->calculator($repository)->calculate(
+            $this->mainLines(),
+            new Customer(true),
+            'EXACT',
+            DeliveryMethod::Pickup,
+            $this->now(),
+        );
+
+        self::assertNotNull($result->promoCode);
+        self::assertSame(184, $result->promoCode->discount);
+    }
+
+    public function testPromoCodeRejectedJustBelowMinTotal(): void
+    {
+        $repository = new InMemoryPromoCodeRepository([
+            new PromoCode('TOO_BIG', 5, '2025-01-01', '2027-12-31', 3674),
+        ]);
+
+        try {
+            $this->calculator($repository)->calculate(
+                $this->mainLines(),
+                new Customer(true),
+                'TOO_BIG',
+                DeliveryMethod::Pickup,
+                $this->now(),
+            );
+            self::fail('Expected PromoCodeException');
+        } catch (PromoCodeException $exception) {
+            self::assertSame(PromoCodeException::REASON_MIN_AMOUNT, $exception->reason);
+            self::assertSame(3674, $exception->details['min_total']);
+            self::assertSame(3673, $exception->details['goods_total']);
+        }
+    }
+
+    public function testPromoCodeIgnoresCaseAndSpaces(): void
+    {
+        $result = $this->calculator()->calculate(
+            $this->mainLines(),
+            new Customer(true),
+            '  SpOrT5  ',
+            DeliveryMethod::Pickup,
+            $this->now(),
+        );
+
+        self::assertNotNull($result->promoCode);
+        self::assertSame('SPORT5', $result->promoCode->code);
+    }
+
     public function testExpiredPromoCodeIsRejected(): void
     {
         $repository = new InMemoryPromoCodeRepository([
@@ -234,15 +314,19 @@ final class CartCalculatorTest extends TestCase
 
     public function testUnknownPromoCodeIsRejected(): void
     {
-        $this->expectException(PromoCodeException::class);
-
-        $this->calculator(new InMemoryPromoCodeRepository([]))->calculate(
-            $this->mainLines(),
-            new Customer(true),
-            'NOPE',
-            DeliveryMethod::Courier,
-            $this->now(),
-        );
+        try {
+            $this->calculator(new InMemoryPromoCodeRepository([]))->calculate(
+                $this->mainLines(),
+                new Customer(true),
+                'NOPE',
+                DeliveryMethod::Courier,
+                $this->now(),
+            );
+            self::fail('Expected PromoCodeException');
+        } catch (PromoCodeException $exception) {
+            self::assertSame(PromoCodeException::REASON_NOT_FOUND, $exception->reason);
+            self::assertSame('not_found', $exception->details['reason']);
+        }
     }
 
     public function testUnknownProductIsRejected(): void
@@ -380,6 +464,11 @@ final class CartCalculatorTest extends TestCase
             $discounts += $line->buyerDiscount + $promotionDiscount + $line->promoCodeDiscount;
         }
 
+        self::assertSame(
+            $result->subtotal,
+            array_sum(array_map(static fn (LineResult $line): int => $line->baseAmount, $result->lines)),
+        );
+        self::assertSame($result->goodsTotal, array_sum($this->amounts($result)));
         self::assertSame($result->subtotal - $result->goodsTotal, $discounts);
         self::assertSame($result->discountTotal, $discounts);
         self::assertSame($result->total, $result->goodsTotal + $result->delivery->price);

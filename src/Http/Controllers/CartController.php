@@ -22,6 +22,8 @@ use yii\web\Controller;
 
 final class CartController extends Controller
 {
+    public $enableCsrfValidation = false;
+
     private const TIMEZONE = 'Europe/Moscow';
 
     private readonly CartCalculator $calculator;
