@@ -2,4 +2,5 @@
 /runtime/
 /.env
 /.phpunit.cache/
+/.idea/
 .DS_Store
