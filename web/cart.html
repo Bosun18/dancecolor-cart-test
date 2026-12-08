@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Корзина — Dancecolor</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <style>
+        [v-cloak] { display: none; }
+        body {
+            margin: 0;
+            padding: 24px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: #f5f6f8;
+            color: #1f2328;
+        }
+        h1 { margin: 0 0 4px; font-size: 26px; }
+        h2 { margin: 0 0 12px; font-size: 18px; }
+        h3 { margin: 18px 0 8px; font-size: 16px; }
+        .hint { margin: 0 0 20px; color: #5b6470; }
+        .card {
+            max-width: 980px;
+            margin: 0 0 16px;
+            padding: 16px;
+            background: #fff;
+            border: 1px solid #e1e4e8;
+            border-radius: 10px;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 8px; text-align: left; border-bottom: 1px solid #edf0f2; }
+        th { color: #5b6470; font-weight: 600; }
+        td:last-child, th:last-child { text-align: right; }
+        input[type="number"] { width: 72px; padding: 4px 6px; }
+        input[type="text"], select { padding: 6px 8px; }
+        .controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+        .controls label { display: flex; gap: 8px; align-items: center; }
+        button {
+            padding: 9px 18px;
+            border: 0;
+            border-radius: 8px;
+            background: #1f6feb;
+            color: #fff;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        button:disabled { background: #8fb5ee; cursor: default; }
+        .error { border-color: #f3b7b7; background: #fff5f5; }
+        .error code { background: #f6dada; padding: 1px 4px; border-radius: 4px; }
+        .totals { display: grid; grid-template-columns: 1fr auto; gap: 6px 24px; margin: 16px 0 0; }
+        .totals dt { color: #5b6470; }
+        .totals dd { margin: 0; text-align: right; }
+        .payments { margin: 0; padding-left: 18px; }
+        .payments li { margin: 4px 0; }
+    </style>
+</head>
+<body>
+<div id="app" v-cloak>
+    <h1>Корзина</h1>
+    <p class="hint">
+        Демо-страница к API расчёта корзины. Товары и цены берутся из JSON-каталога,
+        запрос уходит только на <code>/api/cart/calculate</code> этого же origin.
+    </p>
+
+    <section class="card">
+        <h2>Товары</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>Товар</th>
+                <th>Цена</th>
+                <th>Количество</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr v-for="item in items" :key="item.productId">
+                <td>{{ item.name }}</td>
+                <td>{{ rub(item.price) }}</td>
+                <td><input v-model.number="item.quantity" type="number" min="0" step="1"></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="card controls">
+        <label><input v-model="registered" type="checkbox"> Зарегистрированный покупатель (−5%)</label>
+        <label>Промокод <input v-model="promoCode" type="text" placeholder="SPORT5"></label>
+        <label>Доставка
+            <select v-model="delivery">
+                <option value="pickup">Самовывоз</option>
+                <option value="courier">Курьер</option>
+                <option value="express">Экспресс</option>
+            </select>
+        </label>
+        <button v-on:click="calculate" v-bind:disabled="loading">
+            {{ loading ? 'Считаем…' : 'Рассчитать' }}
+        </button>
+    </section>
+
+    <section v-if="error" class="card error">
+        <h2>Ошибка расчёта</h2>
+        <p><code>{{ error.code }}</code> {{ error.message }}</p>
+        <ul v-if="error.details && Object.keys(error.details).length">
+            <li v-for="(value, key) in error.details" :key="key">
+                <code>{{ key }}</code>: {{ value }}
+            </li>
+        </ul>
+    </section>
+
+    <section v-if="result" class="card">
+        <h2>Расчёт</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>Товар</th>
+                <th>Кол-во</th>
+                <th>База</th>
+                <th>Скидка покупателя</th>
+                <th>Акция</th>
+                <th>Промокод</th>
+                <th>Итого</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr v-for="line in result.items" :key="line.productId">
+                <td>{{ line.name }}</td>
+                <td>{{ line.quantity }}</td>
+                <td>{{ rub(line.baseAmount) }}</td>
+                <td>{{ line.buyerDiscount ? '−' + rub(line.buyerDiscount) : '—' }}</td>
+                <td>
+                    <template v-if="line.promotion">
+                        {{ line.promotion.name }} ({{ line.promotion.percent }}%): −{{ rub(line.promotion.discount) }}
+                    </template>
+                    <template v-else>—</template>
+                </td>
+                <td>{{ line.promoCodeDiscount ? '−' + rub(line.promoCodeDiscount) : '—' }}</td>
+                <td>{{ rub(line.amount) }}</td>
+            </tr>
+            </tbody>
+        </table>
+
+        <dl class="totals">
+            <dt>Сумма без скидок</dt>
+            <dd>{{ rub(result.subtotal) }}</dd>
+            <dt>Скидки</dt>
+            <dd>−{{ rub(result.discountTotal) }}</dd>
+            <dt>Товары со скидкой</dt>
+            <dd>{{ rub(result.goodsTotal) }}</dd>
+            <dt>Промокод</dt>
+            <dd v-if="result.promoCode">
+                {{ result.promoCode.code }} ({{ result.promoCode.percent }}%): −{{ rub(result.promoCode.discount) }}
+            </dd>
+            <dd v-else>—</dd>
+            <dt>Подарок</dt>
+            <dd v-if="result.gift">{{ result.gift.name }} ×{{ result.gift.quantity }}</dd>
+            <dd v-else>—</dd>
+            <dt>Доставка</dt>
+            <dd>
+                {{ deliveryLabel(result.delivery) }}:
+                {{ result.delivery.free ? 'бесплатно' : rub(result.delivery.price) }}
+            </dd>
+            <dt>Итого</dt>
+            <dd><strong>{{ rub(result.total) }}</strong></dd>
+        </dl>
+
+        <h3>Платежи</h3>
+        <ul class="payments">
+            <li v-for="payment in result.payments" :key="payment.legalEntityId">
+                {{ payment.legalEntityName }}: {{ rub(payment.amount) }}
+            </li>
+        </ul>
+    </section>
+</div>
+
+<script>
+    const { createApp } = Vue;
+
+    createApp({
+        data() {
+            return {
+                items: [
+                    { productId: 'p-whey-900', name: 'Whey Protein 900 г', price: 1990, quantity: 1 },
+                    { productId: 'p-bcaa-300', name: 'BCAA 300 г', price: 1290, quantity: 1 },
+                    { productId: 'p-shaker-600', name: 'Шейкер 600 мл', price: 490, quantity: 2 }
+                ],
+                registered: true,
+                promoCode: '',
+                delivery: 'courier',
+                result: null,
+                error: null,
+                loading: false
+            };
+        },
+        methods: {
+            async calculate() {
+                this.loading = true;
+                this.error = null;
+                this.result = null;
+
+                const payload = {
+                    customer: { registered: this.registered },
+                    promoCode: this.promoCode.trim() || null,
+                    delivery: { method: this.delivery },
+                    items: this.items
+                        .filter((item) => Number(item.quantity) > 0)
+                        .map((item) => ({ productId: item.productId, quantity: Number(item.quantity) }))
+                };
+
+                try {
+                    const response = await fetch('/api/cart/calculate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        this.error = data.error || {
+                            code: 'error',
+                            message: 'Не удалось рассчитать корзину'
+                        };
+
+                        return;
+                    }
+
+                    this.result = data;
+                } catch (exception) {
+                    this.error = { code: 'network_error', message: 'Сервис недоступен' };
+                } finally {
+                    this.loading = false;
+                }
+            },
+            rub(value) {
+                return new Intl.NumberFormat('ru-RU').format(value) + ' ₽';
+            },
+            deliveryLabel(delivery) {
+                const labels = { pickup: 'Самовывоз', courier: 'Курьер', express: 'Экспресс' };
+
+                return labels[delivery.method] || delivery.method;
+            }
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
