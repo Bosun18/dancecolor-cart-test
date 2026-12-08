@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http;
 
 use App\Domain\Exception\InvalidCatalogException;
+use App\Http\Exception\ApiException;
 use Throwable;
 use yii\base\InvalidRouteException;
 use yii\web\BadRequestHttpException;
@@ -15,7 +16,7 @@ use yii\web\NotFoundHttpException;
 /**
  * Keeps every HTTP error in the same JSON envelope and hides internals.
  */
-final class ErrorHandler extends BaseErrorHandler
+class ErrorHandler extends BaseErrorHandler
 {
     private const MESSAGES = [
         'bad_request' => 'Некорректный запрос',
@@ -38,6 +39,19 @@ final class ErrorHandler extends BaseErrorHandler
 
     protected function convertExceptionToArray($exception)
     {
+        if ($exception instanceof ApiException) {
+            $error = [
+                'code' => $exception->errorCode,
+                'message' => $exception->getMessage(),
+            ];
+
+            if ($exception->details !== []) {
+                $error['details'] = $exception->details;
+            }
+
+            return ['error' => $error];
+        }
+
         $code = $this->resolveCode($exception);
 
         return [
