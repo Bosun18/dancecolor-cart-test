@@ -23,6 +23,7 @@ final class ConfigTest extends TestCase
     {
         self::assertSame(Response::FORMAT_JSON, $this->config['components']['response']['format']);
         self::assertSame(JsonParser::class, $this->config['components']['request']['parsers']['application/json']);
+        self::assertFalse($this->config['components']['request']['enableCsrfValidation']);
         self::assertSame(ErrorHandler::class, $this->config['components']['errorHandler']['class']);
         self::assertSame('App\Http\Controllers', $this->config['controllerNamespace']);
         self::assertSame('Europe/Moscow', $this->config['timeZone']);

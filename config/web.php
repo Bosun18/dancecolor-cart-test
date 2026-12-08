@@ -17,6 +17,7 @@ return [
     'params' => $params,
     'components' => [
         'request' => [
+            'enableCsrfValidation' => false,
             'parsers' => [
                 'application/json' => JsonParser::class,
             ],
