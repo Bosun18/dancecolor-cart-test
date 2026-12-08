@@ -17,6 +17,14 @@ final class JsonPromoCodeRepository implements PromoCodeRepository
     {
     }
 
+    /**
+     * Loads and validates the file even when no promo code is requested.
+     */
+    public function warmup(): void
+    {
+        $this->load();
+    }
+
     public function find(string $code): ?PromoCode
     {
         return $this->load()[PromoCode::normalize($code)] ?? null;

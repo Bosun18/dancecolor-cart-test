@@ -25,12 +25,10 @@ return [
                 $dataPath = $params['dataPath'];
                 $rules = (new JsonRulesRepository($dataPath . '/rules.json'))->get();
                 $catalog = (new JsonCatalogRepository($dataPath . '/catalog.json', $rules))->get();
+                $promoCodes = new JsonPromoCodeRepository($dataPath . '/promo-codes.json');
+                $promoCodes->warmup();
 
-                return new CartCalculator(
-                    $catalog,
-                    $rules,
-                    new JsonPromoCodeRepository($dataPath . '/promo-codes.json'),
-                );
+                return new CartCalculator($catalog, $rules, $promoCodes);
             },
         ],
     ],

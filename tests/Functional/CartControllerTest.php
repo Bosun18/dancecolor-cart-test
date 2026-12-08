@@ -284,6 +284,44 @@ final class CartControllerTest extends TestCase
         }
     }
 
+    public function testBrokenPromoCodeConfigurationReturns500(): void
+    {
+        $dataPath = sys_get_temp_dir() . '/dancecolor-bad-promo-' . bin2hex(random_bytes(4));
+        self::assertTrue(mkdir($dataPath));
+        $root = dirname(__DIR__, 2);
+        copy($root . '/data/rules.json', $dataPath . '/rules.json');
+        copy($root . '/data/catalog.json', $dataPath . '/catalog.json');
+        file_put_contents($dataPath . '/promo-codes.json', '{"promo_codes": [');
+
+        $environment = getenv();
+        if (!is_array($environment)) {
+            $environment = [];
+        }
+
+        [$server, $port] = self::startServer(array_merge($environment, ['DATA_PATH' => $dataPath]));
+
+        try {
+            $response = $this->request('POST', '/api/cart/calculate', [
+                'delivery' => ['method' => 'pickup'],
+                'items' => [['productId' => 'p-whey-900', 'quantity' => 1]],
+            ], $port);
+
+            self::assertSame(500, $response['status']);
+            $this->assertJsonContentType($response['headers']);
+
+            $data = $this->decode($response['body']);
+
+            self::assertSame('internal_error', $data['error']['code']);
+            self::assertArrayNotHasKey('details', $data['error']);
+        } finally {
+            self::stopServer($server);
+            @unlink($dataPath . '/catalog.json');
+            @unlink($dataPath . '/rules.json');
+            @unlink($dataPath . '/promo-codes.json');
+            @rmdir($dataPath);
+        }
+    }
+
     public function testNotFoundResponse(): void
     {
         $response = $this->request('GET', '/nope');

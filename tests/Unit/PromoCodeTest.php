@@ -56,6 +56,21 @@ final class PromoCodeTest extends TestCase
         }
     }
 
+    public function testWarmupRejectsBrokenJson(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'promo');
+        self::assertNotFalse($path);
+        file_put_contents($path, '{"promo_codes": [');
+
+        try {
+            $repository = new JsonPromoCodeRepository($path);
+            $this->expectException(InvalidCatalogException::class);
+            $repository->warmup();
+        } finally {
+            unlink($path);
+        }
+    }
+
     /**
      * @dataProvider invalidPromoCodes
      *
