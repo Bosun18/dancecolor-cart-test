@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Domain\Cart\CartCalculator;
+use App\Domain\Catalog\JsonCatalogRepository;
+use App\Domain\Promotion\JsonPromoCodeRepository;
+use App\Domain\Rules\JsonRulesRepository;
 use App\Http\ErrorHandler;
 use yii\log\FileTarget;
 use yii\web\JsonParser;
@@ -15,6 +19,21 @@ return [
     'controllerNamespace' => 'App\Http\Controllers',
     'timeZone' => 'Europe/Moscow',
     'params' => $params,
+    'container' => [
+        'definitions' => [
+            CartCalculator::class => static function () use ($params): CartCalculator {
+                $dataPath = $params['dataPath'];
+                $rules = (new JsonRulesRepository($dataPath . '/rules.json'))->get();
+                $catalog = (new JsonCatalogRepository($dataPath . '/catalog.json', $rules))->get();
+
+                return new CartCalculator(
+                    $catalog,
+                    $rules,
+                    new JsonPromoCodeRepository($dataPath . '/promo-codes.json'),
+                );
+            },
+        ],
+    ],
     'components' => [
         'request' => [
             'enableCsrfValidation' => false,

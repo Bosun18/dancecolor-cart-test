@@ -25,8 +25,13 @@ composer install
 php -S 127.0.0.1:8080 -t web web/index.php
 ```
 
-Маршрут `POST /api/cart/calculate` объявлен; контроллер и расчёт появятся на этапе 3,
-поэтому сейчас маршрут отвечает 404 — это ожидаемо. Ошибки приходят в едином конверте:
+Маршрут `POST /api/cart/calculate` принимает корзину и возвращает расчёт:
+
+```json
+{"customer": {"registered": true}, "promoCode": "SPORT5", "delivery": {"method": "courier"}, "items": [{"productId": "p-whey-900", "quantity": 1}]}
+```
+
+Ошибки приходят в едином конверте:
 
 ```json
 {"error": {"code": "not_found", "message": "Маршрут не найден"}}
@@ -39,6 +44,13 @@ composer test
 ```
 
 Тесты — PHPUnit 10.5.67 (точная версия зафиксирована в `composer.lock`).
+
+Проверка API через реальный HTTP (сервер поднимается на свободном порту, проверяются
+200, 422 и 404):
+
+```bash
+./bin/smoke.sh
+```
 
 ## Деньги
 
