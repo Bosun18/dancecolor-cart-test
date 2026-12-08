@@ -190,7 +190,7 @@ final class CartCalculator
             throw PromoCodeException::notStarted();
         }
 
-        if ($today > $code->validTo) {
+        if (!$code->isValidOn($today)) {
             throw PromoCodeException::expired();
         }
 
