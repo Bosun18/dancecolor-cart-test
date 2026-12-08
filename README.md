@@ -48,6 +48,9 @@ PHPUnit 10.5.67 (версия зафиксирована в `composer.lock`), п
 unit-тесты домена и функциональные тесты HTTP: через реальный `php -S` и через
 `yii\web\Application`.
 
+CI: GitHub Actions на PHP 8.2 и 8.5 — `composer install`, `composer test` и
+`./bin/smoke.sh` ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+
 ## API
 
 `POST /api/cart/calculate`, `Content-Type: application/json`.
@@ -217,7 +220,6 @@ curl -s -X POST http://127.0.0.1:8080/api/cart/calculate \
 - Нет кэширования каталога и rate limiting: вынес бы сборку каталога в кэш и добавил
   лимит запросов на IP.
 - Нет админки каталога: правил бы JSON через отдельный редактор с валидацией.
-- Нет CI: добавил бы GitHub Actions с `composer test` и `bin/smoke.sh` на PHP 8.2–8.6.
 - Авторизацию, сессии и хранение корзин не добавлял: по ТЗ не нужны, сервис без состояния.
 
 ## Время
