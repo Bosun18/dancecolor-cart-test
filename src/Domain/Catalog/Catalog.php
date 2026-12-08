@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog;
 
+use App\Domain\Date;
 use App\Domain\Exception\InvalidCatalogException;
 use App\Domain\Rules\Rules;
 
@@ -258,8 +259,8 @@ final class Catalog
                 );
             }
 
-            $validFrom = self::requireDate($row['valid_from'] ?? null, sprintf('catalog.promotions[%d].valid_from', $index));
-            $validTo = self::requireDate($row['valid_to'] ?? null, sprintf('catalog.promotions[%d].valid_to', $index));
+            $validFrom = Date::require($row['valid_from'] ?? null, sprintf('catalog.promotions[%d].valid_from', $index));
+            $validTo = Date::require($row['valid_to'] ?? null, sprintf('catalog.promotions[%d].valid_to', $index));
             if ($validFrom > $validTo) {
                 throw new InvalidCatalogException(
                     sprintf('Promotion "%s" starts after it ends', $id),
@@ -300,20 +301,6 @@ final class Catalog
     {
         if (!is_string($value) || $value === '') {
             throw new InvalidCatalogException(sprintf('%s must be a non-empty string', $name));
-        }
-
-        return $value;
-    }
-
-    private static function requireDate(mixed $value, string $name): string
-    {
-        if (!is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
-            throw new InvalidCatalogException(sprintf('%s must be a date in Y-m-d format', $name));
-        }
-
-        [$year, $month, $day] = array_map('intval', explode('-', $value));
-        if (!checkdate($month, $day, $year)) {
-            throw new InvalidCatalogException(sprintf('%s is not a valid date', $name));
         }
 
         return $value;
