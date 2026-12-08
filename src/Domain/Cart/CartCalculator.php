@@ -145,6 +145,7 @@ final class CartCalculator
     private function resolveProducts(array $lines): array
     {
         $products = [];
+        $positions = [];
         $unknown = [];
 
         foreach ($lines as $line) {
@@ -155,6 +156,13 @@ final class CartCalculator
                 continue;
             }
 
+            if (isset($positions[$line->productId])) {
+                $products[$positions[$line->productId]][1] += $line->quantity;
+
+                continue;
+            }
+
+            $positions[$line->productId] = count($products);
             $products[] = [$product, $line->quantity];
         }
 

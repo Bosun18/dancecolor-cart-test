@@ -65,6 +65,23 @@ final class CartCalculatorTest extends TestCase
         self::assertSame(931, $result->lines[2]->amount);
     }
 
+    public function testMergesDuplicateProductLinesBeforeDiscounts(): void
+    {
+        $result = $this->calculator()->calculate(
+            [new CartLine('p-shaker-600', 1), new CartLine('p-shaker-600', 1)],
+            new Customer(true),
+            null,
+            DeliveryMethod::Pickup,
+            $this->now(),
+        );
+
+        self::assertCount(1, $result->lines);
+        self::assertSame(2, $result->lines[0]->quantity);
+        self::assertSame(980, $result->lines[0]->baseAmount);
+        self::assertSame(49, $result->lines[0]->buyerDiscount);
+        self::assertSame(931, $result->lines[0]->amount);
+    }
+
     public function testWithoutPromoCode(): void
     {
         $result = $this->calculateMainCart(null);
