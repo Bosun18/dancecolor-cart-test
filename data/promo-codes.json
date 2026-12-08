@@ -1,0 +1,11 @@
+{
+    "promo_codes": [
+        {
+            "code": "SPORT5",
+            "percent": 5,
+            "valid_from": "2025-01-01",
+            "valid_to": "2027-12-31",
+            "min_total": 3000
+        }
+    ]
+}

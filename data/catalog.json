@@ -1,0 +1,73 @@
+{
+    "categories": [
+        {
+            "id": "cat-sport",
+            "name": "Спортивное питание",
+            "parent_id": null,
+            "hidden": false
+        },
+        {
+            "id": "cat-protein",
+            "name": "Протеин",
+            "parent_id": "cat-sport",
+            "hidden": false
+        },
+        {
+            "id": "cat-bcaa",
+            "name": "BCAA и аминокислоты",
+            "parent_id": "cat-sport",
+            "hidden": false
+        },
+        {
+            "id": "cat-merch",
+            "name": "Мерч",
+            "parent_id": null,
+            "hidden": false
+        },
+        {
+            "id": "cat-shakers",
+            "name": "Шейкеры",
+            "parent_id": "cat-merch",
+            "hidden": true
+        }
+    ],
+    "products": [
+        {
+            "id": "p-whey-900",
+            "name": "Whey Protein 900 г",
+            "price": 1990,
+            "category_ids": ["cat-protein"],
+            "legal_entity_id": "le-1"
+        },
+        {
+            "id": "p-bcaa-300",
+            "name": "BCAA 300 г",
+            "price": 1290,
+            "category_ids": ["cat-bcaa"],
+            "legal_entity_id": "le-1"
+        },
+        {
+            "id": "p-shaker-600",
+            "name": "Шейкер 600 мл",
+            "price": 490,
+            "category_ids": ["cat-shakers"],
+            "legal_entity_id": "le-2"
+        }
+    ],
+    "promotions": [
+        {
+            "id": "promo-protein",
+            "category_id": "cat-protein",
+            "percent": 10,
+            "valid_from": "2025-01-01",
+            "valid_to": "2027-12-31"
+        },
+        {
+            "id": "promo-bcaa",
+            "category_id": "cat-bcaa",
+            "percent": 15,
+            "valid_from": "2025-01-01",
+            "valid_to": "2027-12-31"
+        }
+    ]
+}
