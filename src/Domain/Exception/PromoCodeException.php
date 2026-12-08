@@ -9,6 +9,7 @@ use RuntimeException;
 final class PromoCodeException extends RuntimeException
 {
     public const REASON_NOT_FOUND = 'not_found';
+    public const REASON_NOT_STARTED = 'not_started';
     public const REASON_EXPIRED = 'expired';
     public const REASON_MIN_AMOUNT = 'min_amount';
 
@@ -26,6 +27,11 @@ final class PromoCodeException extends RuntimeException
     public static function notFound(): self
     {
         return new self(self::REASON_NOT_FOUND, ['reason' => self::REASON_NOT_FOUND], 'Promo code not found');
+    }
+
+    public static function notStarted(): self
+    {
+        return new self(self::REASON_NOT_STARTED, ['reason' => self::REASON_NOT_STARTED], 'Promo code is not active yet');
     }
 
     public static function expired(): self

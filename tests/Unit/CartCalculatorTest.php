@@ -190,6 +190,27 @@ final class CartCalculatorTest extends TestCase
         }
     }
 
+    public function testFuturePromoCodeIsRejected(): void
+    {
+        $repository = new InMemoryPromoCodeRepository([
+            new PromoCode('FUTURE', 5, '2028-01-01', '2029-12-31', 0),
+        ]);
+
+        try {
+            $this->calculator($repository)->calculate(
+                $this->mainLines(),
+                new Customer(true),
+                'FUTURE',
+                DeliveryMethod::Courier,
+                $this->now(),
+            );
+            self::fail('Expected PromoCodeException');
+        } catch (PromoCodeException $exception) {
+            self::assertSame(PromoCodeException::REASON_NOT_STARTED, $exception->reason);
+            self::assertSame('not_started', $exception->details['reason']);
+        }
+    }
+
     public function testExpiredPromoCodeIsRejected(): void
     {
         $repository = new InMemoryPromoCodeRepository([

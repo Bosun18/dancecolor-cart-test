@@ -186,7 +186,11 @@ final class CartCalculator
         }
 
         $today = $now->setTimezone(new DateTimeZone(self::TIMEZONE))->format('Y-m-d');
-        if (!$code->isValidOn($today)) {
+        if ($today < $code->validFrom) {
+            throw PromoCodeException::notStarted();
+        }
+
+        if ($today > $code->validTo) {
             throw PromoCodeException::expired();
         }
 
